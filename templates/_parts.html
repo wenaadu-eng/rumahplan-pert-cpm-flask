@@ -1,0 +1,222 @@
+{% macro net_panel(title, desc, svg, result, dur_label) %}
+<div class="panel">
+  <div class="panel-head"><div><h3>{{ title }}</h3><p>{{ desc }}</p></div><span class="pill critical">Merah = Jalur Kritis</span></div>
+  {% if result.rows %}
+  <div class="net-scroll">{{ svg }}</div>
+  <div class="net-legend net-legend-circle">
+    <svg class="net-legend-svg" width="84" height="84" viewBox="-42 -42 84 84" role="img" aria-label="Panduan node lingkaran jaringan">
+      <path d="M -8,0 L -34,0 A 34,34 0 0 1 -8,-33.1 Z" fill="#67c5eb" stroke="#1e293b" stroke-width="1.2"/>
+      <path d="M 8,-33.1 A 34,34 0 0 1 34,0 L 8,0 Z" fill="#c58b00" stroke="#1e293b" stroke-width="1.2"/>
+      <path d="M -8,33.1 A 34,34 0 0 1 -34,0 L -8,0 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.2"/>
+      <path d="M 34,0 A 34,34 0 0 1 8,33.1 L 8,0 Z" fill="#43d3a5" stroke="#1e293b" stroke-width="1.2"/>
+      <path d="M -8,-33.1 A 34,34 0 0 1 8,-33.1 L 8,33.1 A 34,34 0 0 1 -8,33.1 Z" fill="#ffe082" stroke="#1e293b" stroke-width="1.2"/>
+      <line x1="-8" y1="0" x2="8" y2="0" stroke="#1e293b" stroke-width="1.2"/>
+      <circle cx="0" cy="0" r="34" fill="none" stroke="#1e293b" stroke-width="2"/>
+      <text x="-21" y="-9" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">ES</text>
+      <text x="21" y="-9" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">EF</text>
+      <text x="-21" y="17" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">LS</text>
+      <text x="21" y="17" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">LF</text>
+      <text x="0" y="-14" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a">Kode</text>
+      <text x="0" y="17" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">{{ dur_label }}</text>
+    </svg>
+    <span><b>Kode</b> (atas) &amp; <b>{{ dur_label }}</b> (bawah) · <b>ES/EF</b> = mulai/selesai paling awal · <b>LS/LF</b> = mulai/selesai paling lambat · <b>Slack = LS − ES</b>.</span>
+  </div>
+  <div class="path-line" style="margin-top:12px"><b style="margin-right:8px">Jalur kritis:</b>{% for p in result.paths %}{% if not loop.first %}<br>{% endif %}{% for c in p %}<span>{{ c }}</span>{% if not loop.last %}<b>→</b>{% endif %}{% endfor %}{% endfor %}</div>
+  <p class="muted">Durasi proyek: <b>{{ result.duration|fmt }} hari</b>.</p>
+  {% else %}<p class="muted">{{ result.error or 'Belum ada aktivitas.' }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro gantt_panel(id, title, desc) %}
+<div class="panel"><h3>{{ title }}</h3><p class="muted">{{ desc }}</p><div class="gx-wrap"><div class="gx-board" id="{{ id }}"></div></div>
+<div class="gx-legend"><span><i style="background:#12805a"></i>Jadwal Awal (ES&ndash;EF)</span><span><i style="background:#f59e0b"></i>Jadwal Akhir (LS&ndash;LF)</span><span><i style="background:#e11d48"></i>Aktivitas Kritis</span></div></div>
+
+<style>
+.net-legend-circle{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.net-legend-svg{flex:0 0 auto;display:block}
+
+.pert-wrap {
+    color: var(--ink);
+}
+
+.pert-main {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 28px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+}
+
+.pert-title {
+    font-size: 25px;
+    font-weight: 750;
+    color: var(--brand-d) !important;
+    margin: 0 0 6px;
+}
+
+.pert-subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.pert-formula {
+    color: #0f766e !important;
+    font-weight: 650 !important;
+}
+
+.pert-table th:nth-child(7) {
+    background: #e6f7f4 !important;
+    color: #0f766e !important;
+}
+
+.pert-table td:nth-child(7) {
+    background: #f0faf8 !important;
+    color: #0f766e !important;
+    font-weight: 750 !important;
+}
+
+.pert-table tr.critical-row td:nth-child(7) {
+    background: #fff1f1 !important;
+}
+
+.pert-te {
+    font-weight: 750 !important;
+    color: #0f766e !important;
+}
+
+.pert-pill {
+    display: inline-block;
+    border-radius: 30px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pert-critical {
+    background: var(--danger-l);
+    color: #c93a40;
+}
+
+.pert-normal {
+    background: var(--ok-l);
+    color: #12805a;
+}
+
+.pert-probability {
+    background: #56d17f;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 24px;
+    margin-top: 25px;
+}
+
+.pert-probability h3 {
+    font-size: 20px;
+    color: var(--ink);
+    margin: 0 0 18px;
+}
+
+.pert-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.pert-stat {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 15px;
+}
+
+.pert-stat span {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.pert-stat strong {
+    font-size: 22px;
+    color: var(--ink);
+}
+
+/* Kotak rumus Z-Score */
+.pert-result {
+    background: linear-gradient(
+        120deg,
+        #0b1b2b 0%,
+        #0f4c4a 55%,
+        #0d9488 100%
+    ) !important;
+    border-radius: var(--r);
+    color: #ffffff !important;
+    padding: 21px;
+    margin-top: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.pert-result-label {
+    color: #cdeae6 !important;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.pert-z {
+    font-size: 20px;
+    font-family: monospace;
+    margin-top: 9px;
+    line-height: 1.5;
+    color: #ffffff !important;
+}
+
+/* Angka probabilitas */
+.pert-percent {
+    text-align: right;
+    color: #99f6e4 !important;
+    font-size: 38px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.pert-note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 16px;
+}
+
+@media(max-width:800px) {
+    .pert-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pert-result {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pert-percent {
+        text-align: left;
+    }
+}
+
+@media(max-width:480px) {
+    .pert-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .pert-main {
+        padding: 17px;
+    }
+}
+
+</style>
+
+{% endmacro %}

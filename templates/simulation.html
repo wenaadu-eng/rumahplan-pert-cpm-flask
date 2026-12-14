@@ -1,0 +1,46 @@
+{% extends 'base.html' %}{% block content %}
+{% set label={'kritis':'Aktivitas kritis terlambat','dalam_slack':'Non-kritis terlambat DALAM slack time','lewat_slack':'Non-kritis terlambat MELEBIHI slack time'} %}
+<div class="page-head"><div><span class="eyebrow">UJI SKENARIO</span><h1>Simulasi Keterlambatan</h1><p>Mulai aktivitas diundur (misalnya seharusnya mulai di hari ke-3, karena terlambat baru mulai di hari ke-4). Durasi aktivitas tetap; yang berubah hanya waktu mulainya.</p></div></div>
+
+<div class="panel"><h3>Atur Skenario Keterlambatan</h3>
+<p class="muted">Pilih metode, aktivitas yang terlambat, dan berapa hari mulainya diundur dari jadwal paling awal (ES).</p>
+<form method="post" class="simulation-form">
+  <label>Metode<div class="seg"><label><input type="radio" name="method" value="cpm" {% if method=='cpm' %}checked{% endif %}><span>CPM</span></label><label><input type="radio" name="method" value="pert" {% if method=='pert' %}checked{% endif %}><span>PERT</span></label></div></label>
+  <label>Aktivitas yang terlambat<select name="code">{% for a in acts %}<option value="{{ a.code }}" {% if selected==a.code %}selected{% endif %}>{{ a.code }} — {{ a.name }}</option>{% endfor %}</select></label>
+  <label>Mulai diundur (hari)<input type="number" name="delay" step="1" min="1" value="{{ delay }}" required></label>
+  <button class="btn primary">Jalankan Simulasi</button>
+</form></div>
+
+<div class="panel"><h3>Tiga skenario yang diuji</h3><p class="muted">Klik untuk menjalankan contoh otomatis dengan metode yang sedang dipilih.</p>
+<div class="sim-presets">
+{% set texts={'kritis':'Aktivitas pada jalur kritis diundur. Tidak ada slack, jadi waktu selesai proyek ikut mundur.','dalam_slack':'Aktivitas non-kritis diundur sebesar atau di bawah slack time-nya. Waktu selesai proyek tidak berubah.','lewat_slack':'Aktivitas non-kritis diundur melebihi slack time-nya. Kelebihannya mendorong waktu selesai proyek.'} %}
+{% for p in presets %}
+<form method="post"><input type="hidden" name="method" value="{{ method }}"><input type="hidden" name="code" value="{{ p.code }}"><input type="hidden" name="delay" value="{{ p.delay }}">
+<b>0{{ loop.index }} · {{ label[p.kind] }}</b><p>{{ texts[p.kind] }}</p><p><b>Contoh:</b> aktivitas {{ p.code }} diundur {{ p.delay }} hari.</p><button class="btn light" type="submit">Jalankan contoh</button></form>
+{% endfor %}
+</div></div>
+
+{% if sim %}
+<div class="sim-verdict {% if sim.changed %}bad{% else %}ok{% endif %}">
+  <strong>{{ label[sim.kind] }}: waktu selesai proyek {% if sim.changed %}BERUBAH{% else %}TIDAK berubah{% endif %}</strong>{{ sim.why }}
+</div>
+<div class="stats-grid"><div class="stat-card"><span>Waktu Selesai Awal</span><strong>{{ sim.old|fmt }} <em>hari</em></strong></div><div class="stat-card"><span>Waktu Selesai Setelah Terlambat</span><strong>{{ sim.new|fmt }} <em>hari</em></strong></div><div class="stat-card"><span>Perubahan</span><strong>{{ '+' if sim.delta>0 else '' }}{{ sim.delta|fmt }} <em>hari</em></strong></div><div class="stat-card"><span>Slack {{ selected }} (awal)</span><strong>{{ sim.slack|fmt }} <em>hari</em></strong></div></div>
+
+<div class="panel"><h3>Perbandingan Jadwal dan Jalur Kritis</h3>
+<p><b>Jalur kritis sebelum:</b> {{ sim.old_critical|join(', ') }}</p><p><b>Jalur kritis sesudah:</b> {{ sim.new_critical|join(', ') }}</p>
+{% if sim.impacted %}<p><b>Aktivitas penerus yang ikut bergeser:</b> {{ sim.impacted|join(', ') }}</p>{% else %}<p><b>Aktivitas penerus yang ikut bergeser:</b> tidak ada</p>{% endif %}
+<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Aktivitas</th><th>ES awal</th><th>EF awal</th><th>ES baru</th><th>EF baru</th><th>Geser</th><th>Slack awal</th><th>Slack baru</th><th>Status baru</th></tr></thead><tbody>
+{% for r in sim.rows %}<tr class="{% if r.code==selected %}critical-row{% endif %}"><td><b>{{ r.code }}</b></td><td>{{ r.name }}</td><td>{{ r.es|fmt }}</td><td>{{ r.ef|fmt }}</td><td>{{ r.nes|fmt }}</td><td>{{ r.nef|fmt }}</td><td>{{ r.shift|fmt }}</td><td>{{ r.slack|fmt }}</td><td>{{ r.nslack|fmt }}</td><td>{% if r.ncritical %}<span class="pill critical">Kritis</span>{% else %}<span class="pill normal">Nonkritis</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+
+<div class="panel"><h3>Gantt Chart Simulasi ({{ method|upper }})</h3><p class="muted">Kiri: jadwal awal (ES–EF). Kanan: jadwal setelah aktivitas {{ selected }} terlambat {{ delay }} hari. Bar oranye bergaris = aktivitas yang terlambat.</p>
+<div class="gx-wrap"><div class="gx-board" id="gxSim"></div></div>
+<div class="gx-legend"><span><i style="background:#3b82f6"></i>Jadwal Awal</span><span><i style="background:#8b5cf6"></i>Jadwal Setelah Terlambat</span><span><i style="background:#f59e0b"></i>Aktivitas yang Terlambat</span><span><i style="background:#e11d48"></i>Aktivitas Kritis</span></div></div>
+{% endif %}
+{% endblock %}{% block scripts %}{% if sim %}<script src="{{ url_for('static',filename='gantt.js') }}"></script><script>
+(function(){
+  var rows={{ sim.rows|tojson }};
+  function go(){gxRender('gxSim',rows,[{title:'Jadwal Awal',s:'es',e:'ef',cls:'awal',crit:'critical'},{title:'Setelah Terlambat',s:'nes',e:'nef',cls:'sim',crit:'ncritical',delayed:{{ selected|tojson }}}]);}
+  go(); var t; window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(go,150)});
+})();
+</script>{% endif %}{% endblock %}

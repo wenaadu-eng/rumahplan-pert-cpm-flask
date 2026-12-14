@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from '_parts.html' import net_panel %}{% block content %}
+<div class="page-head"><div><span class="eyebrow">VISUALISASI KETERGANTUNGAN</span><h1>Jaringan Proyek</h1><p>Diagram AON (Activity on Node) untuk metode CPM dan PERT, lengkap dengan ES, EF, LS, LF, slack, dan jalur kritis.</p></div></div>
+{{ net_panel('Jaringan Proyek CPM', 'Memakai durasi CPM pada data aktivitas.', cpm_svg, cpm, 'Durasi') }}
+{{ net_panel('Jaringan Proyek PERT', 'Memakai expected time TE = (a + 4m + b) / 6 sebagai durasi.', pert_svg, pert_res, 'TE') }}
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends 'base.html' %}{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">DOKUMENTASI</span>
+    <h1>Laporan &amp; Ekspor</h1>
+    <p>Ringkasan lengkap hasil analisis CPM &amp; PERT proyek {{ project.name }}.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn light" href="{{ url_for('export_csv') }}">↓ Unduh CSV</a>
+    <button class="btn primary" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+</div>
+
+<style>
+.rep-cards{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  margin-bottom:22px;
+}
+.rep-card{
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  padding:18px 20px;
+}
+.rep-card span{
+  display:block;
+  font-size:13px;
+  color:#475569;
+  font-weight:600;
+  margin-bottom:8px;
+}
+.rep-card strong{
+  font-size:22px;
+  font-weight:800;
+  line-height:1.35;
+}
+.rep-card .c-indigo{color:#0b472b}
+.rep-card .c-red{color:#dc2626;font-size:16px}
+.rep-card .c-green{color:#059669}
+
+.rep-table-box{
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  overflow-x:auto;
+  margin-bottom:22px;
+}
+.rep-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13.5px;
+}
+.rep-table th{
+  background:#f8fafc;
+  color:#334155;
+  font-weight:700;
+  padding:14px 12px;
+  text-align:center;
+  border-bottom:1px solid #e2e8f0;
+  white-space:nowrap;
+}
+.rep-table th:nth-child(2){
+  text-align:left;
+}
+.rep-table td{
+  padding:13px 12px;
+  text-align:center;
+  border-bottom:1px solid #f1f5f9;
+  color:#1e293b;
+}
+.rep-table td:nth-child(2){
+  text-align:left;
+  font-weight:500;
+}
+.rep-table tr:last-child td{
+  border-bottom:none;
+}
+.rep-table tr:hover{
+  background:#f8fafc;
+}
+.rep-te{
+  color:#4338ca !important;
+  font-weight:700;
+}
+.rep-crit-yes{
+  color:#dc2626 !important;
+  font-weight:700;
+}
+.rep-crit-no{
+  color:#64748b !important;
+  font-weight:600;
+}
+
+.rep-summary-box{
+  background:#eef2ff;
+  border:1px solid #5fc782;
+  border-radius:14px;
+  padding:20px 22px;
+}
+.rep-summary-box h3{
+  margin:0 0 10px;
+  font-size:16px;
+  font-weight:800;
+  color:#2ea145;
+}
+.rep-summary-box p{
+  margin:0;
+  font-size:14px;
+  line-height:1.7;
+  color:#1e8a59;
+}
+
+@media(max-width:850px){
+  .rep-cards{grid-template-columns:1fr}
+}
+</style>
+
+{% set pert_by_code = {} %}
+{% for pa in pacts %}
+  {% set _ = pert_by_code.update({pa.code: pa}) %}
+{% endfor %}
+
+<div class="panel report-sheet">
+  <div class="rep-cards">
+    <div class="rep-card">
+      <span>Durasi CPM:</span>
+      <strong class="c-indigo">{{ cpm.duration }} Hari</strong>
+    </div>
+    <div class="rep-card">
+      <span>Jalur Kritis:</span>
+      <strong class="c-red">{{ cpm.critical|join(' → ') }}</strong>
+    </div>
+    <div class="rep-card">
+      <span>Probabilitas PERT:</span>
+      <strong class="c-green">{{ '%.1f'|format(prob * 100) }}%</strong>
+    </div>
+  </div>
+
+  <div class="rep-table-box">
+    <table class="rep-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Aktivitas</th>
+          <th>Pred</th>
+          <th>a-m-b</th>
+          <th>TE (PERT)</th>
+          <th>CPM (D)</th>
+          <th>ES</th>
+          <th>EF</th>
+          <th>LS</th>
+          <th>LF</th>
+          <th>Slack</th>
+          <th>Kritis</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in cpm.rows %}
+        {% set pa = pert_by_code.get(r.code) %}
+        <tr>
+          <td><b>{{ r.code }}</b></td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.predecessors or '-' }}</td>
+          <td>
+            {% if pa %}
+              {{ pa.a|bulat }}-{{ pa.m|bulat }}-{{ pa.b|bulat }}
+            {% else %}
+              {{ r.a|bulat }}-{{ r.m|bulat }}-{{ r.b|bulat }}
+            {% endif %}
+          </td>
+          <td class="rep-te">
+            {% if pa %}
+              {{ ('%.2f'|format(pa.te)).rstrip('0').rstrip('.') }}
+            {% else %}
+              {{ r.duration }}
+            {% endif %}
+          </td>
+          <td><b>{{ r.duration }}</b></td>
+          <td>{{ r.es }}</td>
+          <td>{{ r.ef }}</td>
+          <td>{{ r.ls }}</td>
+          <td>{{ r.lf }}</td>
+          <td>{{ r.slack }}</td>
+          <td>
+            {% if r.critical %}
+              <span class="rep-crit-yes">Ya</span>
+            {% else %}
+              <span class="rep-crit-no">Tidak</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="rep-summary-box">
+    <h3>Kesimpulan &amp; Rekomendasi Manajemen:</h3>
+    <p>
+      Total durasi penyelesaian proyek berdasarkan Critical Path Method (CPM) adalah
+      <strong>{{ cpm.duration }} Hari</strong> (dengan estimasi waktu harapan PERT sebesar
+      <strong>{{ '%.2f'|format(pert.duration) }} Hari</strong>). Jalur kritis yang teridentifikasi adalah
+      <strong>[ {{ cpm.critical|join(' → ') }} ]</strong>. Dengan target waktu
+      <strong>{{ project.target_days }} Hari</strong>, probabilitas penyelesaian tepat waktu adalah
+      <strong>{{ '%.1f'|format(prob * 100) }}%</strong>. Fokuskan pemantauan pada aktivitas kritis untuk
+      mencegah keterlambatan jadwal penyelesaian proyek <strong>{{ project.name }}</strong>.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.pert-wrap{color:var(--ink)}
+.pert-main{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;margin-bottom:22px;box-shadow:var(--shadow)}
+.pert-title{display:inline-flex;align-items:center;gap:10px;font-size:25px;font-weight:750;color:var(--ink);margin:0 0 6px}
+.pert-title-ico{width:28px;height:28px;flex:none;color:var(--brand)}
+.pert-subtitle{color:var(--muted);font-size:14px;line-height:1.8}
+.pert-formula{color:var(--brand-d);font-weight:650}
+.pert-table-wrap{overflow-x:auto;margin-top:24px}
+.pert-table{width:100%;min-width:1000px;border-collapse:collapse;font-size:14px}
+.pert-table th{background:#f6f9fa;color:var(--ink2);padding:16px 11px;text-align:center;font-weight:750;border-bottom:1px solid var(--line);white-space:nowrap}
+.pert-table td{padding:16px 11px;text-align:center;border-bottom:1px solid #edf1f4;color:var(--ink)}
+.pert-table td:nth-child(2){text-align:left;min-width:210px;line-height:1.5}
+.pert-table th:nth-child(7){background:var(--brand-l);color:var(--brand-d)}
+.pert-table td:nth-child(7){background:#f2f7f7;color:var(--brand-d);font-weight:750}
+.pert-table tr.critical-row{background:#fff8f8}
+.pert-table tr.critical-row td:nth-child(7){background:#f7f2f4}
+.pert-te{font-weight:750;color:var(--brand-d)!important}
+.pert-pill{display:inline-block;border-radius:30px;padding:5px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.pert-critical{background:var(--danger-l);color:#c93a40}
+.pert-normal{background:var(--ok-l);color:#12805a}
+.pert-probability{background:#f4f8f8;border:1px solid #e3eeee;border-radius:17px;padding:24px;margin-top:25px}
+.pert-probability h3{font-size:20px;color:var(--ink);margin:0 0 18px}
+.pert-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pert-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px}
+.pert-stat span{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+.pert-stat strong{font-size:22px;color:var(--ink)}
+.pert-result{background:linear-gradient(120deg,#0b1b2b 0%,#0f766e 60%,#0d9488 100%);border-radius:16px;color:#fff;padding:21px;margin-top:15px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.pert-result-label{color:#ccfbf1;font-size:13px;font-weight:750}
+.pert-z{font-size:20px;font-family:monospace;margin-top:9px;line-height:1.5}
+.pert-percent{text-align:right;color:#facc15;font-size:38px;font-weight:800;white-space:nowrap}
+.pert-note{color:var(--muted);font-size:12px;line-height:1.6;margin-top:16px}
+@media(max-width:800px){.pert-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pert-result{align-items:flex-start;flex-direction:column}.pert-percent{text-align:left}}
+@media(max-width:480px){.pert-stats{grid-template-columns:1fr}.pert-main{padding:17px}}
+</style>
+
+<div class="pert-wrap">
+  <div class="pert-main">
+    <h1 class="pert-title">
+      <svg class="pert-title-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 17c3 0 3-10 6-10s3 10 6 10 3-6 6-6"/>
+        <path d="M3 20h18"/>
+      </svg>
+      <span>Analisis Ketidakpastian &amp; Probabilitas PERT</span>
+    </h1>
+    <div class="pert-subtitle">
+      Formulasi: <span class="pert-formula">TE = (a + 4m + b) / 6</span>
+      &nbsp; | &nbsp; Varians: <span class="pert-formula">σ² = ((b - a) / 6)²</span>
+      &nbsp; | &nbsp; Std Deviasi: <span class="pert-formula">σ = (b - a) / 6</span>
+    </div>
+
+    <div class="pert-table-wrap">
+      <table class="pert-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>AKTIVITAS</th><th>A<br>(OPTIMIS)</th><th>M<br>(MODUS)</th>
+            <th>B<br>(PESIMIS)</th><th>EXPECTED<br>TIME (TE)</th><th>VARIANS<br>(Σ²)</th>
+            <th>STD<br>DEVIASI (Σ)</th><th>JALUR<br>KRITIS PERT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in acts %}
+          <tr class="{% if a.code in result.critical %}critical-row{% endif %}">
+            <td><b>{{ a.code }}</b></td>
+            <td>{{ a.name }}</td>
+            <td>{{ '%.0f'|format(a.a) }}</td>
+            <td>{{ '%.0f'|format(a.m) }}</td>
+            <td>{{ '%.0f'|format(a.b) }}</td>
+            <td class="pert-te">{{ '%.2f'|format(a.te) }}</td>
+            <td>{{ '%.4f'|format(a.variance) }}</td>
+            <td>{{ '%.2f'|format(a.sd) }}</td>
+            <td>
+              {% if a.code in result.critical %}
+                <span class="pert-pill pert-critical">Kritis</span>
+              {% else %}
+                <span class="pert-pill pert-normal">Non-kritis</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <section class="pert-probability" style="margin-top:25px">
+      <h3>Perhitungan Jadwal PERT (durasi = TE)</h3>
+      <div class="pert-table-wrap" style="margin-top:0">
+        <table class="pert-table" style="min-width:820px">
+          <thead><tr><th>ID</th><th>AKTIVITAS</th><th>DURASI<br>(TE)</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>SLACK</th><th>STATUS</th></tr></thead>
+          <tbody>
+          {% for r in result.rows %}
+          <tr class="{% if r.critical %}critical-row{% endif %}">
+            <td><b>{{ r.code }}</b></td><td>{{ r.name }}</td><td>{{ r.duration|fmt }}</td><td>{{ r.es|fmt }}</td><td>{{ r.ef|fmt }}</td><td>{{ r.ls|fmt }}</td><td>{{ r.lf|fmt }}</td><td>{{ r.slack|fmt }}</td>
+            <td>{% if r.critical %}<span class="pert-pill pert-critical">Kritis</span>{% else %}<span class="pert-pill pert-normal">Non-kritis</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="path-line" style="margin-top:14px"><b style="margin-right:8px">Jalur kritis PERT:</b>{% for p in result.paths %}{% if not loop.first %}<br>{% endif %}{% for c in p %}<span>{{ c }}</span>{% if not loop.last %}<b>→</b>{% endif %}{% endfor %}{% endfor %}</div>
+      <p class="pert-note">Jaringan proyek PERT ada di menu Jaringan Proyek, dan Gantt chart PERT ada di menu Gantt Chart.</p>
+    </section>
+
+    <section class="pert-probability">
+      <h3>Kalkulasi Probabilitas Normal Z-Score Proyek</h3>
+      <div class="pert-stats">
+        <div class="pert-stat"><span>Expected Duration (TEp)</span><strong>{{ '%.3f'|format(result.duration) }} <small>Hari</small></strong></div>
+        <div class="pert-stat"><span>Varians Proyek (σ²p)</span><strong>{{ '%.4f'|format(variance) }}</strong></div>
+        <div class="pert-stat"><span>Std Deviasi Proyek (σp)</span><strong>{{ '%.2f'|format(sd) }}</strong></div>
+        <div class="pert-stat"><span>Target Waktu (T)</span><strong style="color:var(--brand-d)">{{ '%.0f'|format(project.target_days) }} Hari</strong></div>
+      </div>
+
+      <div class="pert-result">
+        <div>
+          <div class="pert-result-label">RUMUS Z = (T - TEP) / ΣP</div>
+          <div class="pert-z">
+            Z = ({{ '%.0f'|format(project.target_days) }} - {{ '%.2f'|format(result.duration) }}) / {{ '%.2f'|format(sd) }}
+            = {{ '%.3f'|format(z) }}
+          </div>
+        </div>
+        <div>
+          <div class="pert-result-label">PROBABILITAS SELESAI TEPAT WAKTU</div>
+          <div class="pert-percent">{{ '%.1f'|format(prob * 100) }}%</div>
+        </div>
+      </div>
+    </section>
+
+    <p class="pert-note">
+      Catatan: Probabilitas PERT merupakan pendekatan dengan asumsi distribusi normal total durasi proyek.
+      Varians proyek dijumlahkan pada jalur kritis berdasarkan expected time. Angka pada halaman ini
+      ditampilkan tanpa angka di belakang koma; perhitungan internal tetap menggunakan nilai desimal
+      agar hasil analisis tetap dihitung dari data aslinya.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_parts.html' import gantt_panel %}{% block content %}
+<div class="page-head"><div><span class="eyebrow">VISUALISASI JADWAL</span><h1>Gantt Chart</h1><p>Empat Gantt chart dari hasil perhitungan: CPM dan PERT, masing-masing untuk jadwal paling awal (ES–EF) dan paling lambat (LS–LF).</p></div></div>
+{% if cpm.rows %}
+{{ gantt_panel('gxCpm', 'Gantt Chart CPM', 'Kiri: jadwal paling awal (ES–EF). Kanan: jadwal paling lambat (LS–LF). Durasi proyek ' ~ cpm.duration|fmt ~ ' hari.') }}
+{{ gantt_panel('gxPert', 'Gantt Chart PERT', 'Kiri: jadwal paling awal (ES–EF). Kanan: jadwal paling lambat (LS–LF) dengan durasi TE. Durasi proyek ' ~ pert_res.duration|fmt ~ ' hari.') }}
+{% else %}<div class="panel"><p class="muted">{{ cpm.error or 'Belum ada aktivitas.' }}</p></div>{% endif %}
+{% endblock %}{% block scripts %}<script src="{{ url_for('static',filename='gantt.js') }}"></script><script>
+(function(){
+  var ch=[{title:'Jadwal Awal (ES–EF)',s:'es',e:'ef',cls:'awal',crit:'critical'},{title:'Jadwal Akhir (LS–LF)',s:'ls',e:'lf',cls:'akhir',crit:'critical'}];
+  function go(){
+    gxRender('gxCpm',{{ cpm.rows|tojson }},ch);
+    gxRender('gxPert',{{ pert_res.rows|tojson }},ch);
+  }
+  go(); var t; window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(go,150)});
+})();
+</script>{% endblock %}
